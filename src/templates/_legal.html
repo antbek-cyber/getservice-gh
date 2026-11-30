@@ -1,0 +1,18 @@
+{# ------------------------------------------------------------------
+   EDIT THESE VALUES ONCE. terms.html and privacy.html both read them.
+   Please confirm every value matches how your business really works.
+   ------------------------------------------------------------------ #}
+{% set company = "GetServis" %}
+{% set legal_name = "GetServis" %}{# the business name EXACTLY as on your registration certificate #}
+{% set owner_name = "" %}{# your full name as the owner, e.g. "Kofi Mensah". A sole proprietorship is not a separate legal person, so naming the owner protects users and you. #}
+{% set registration_number = "" %}{# the number on your business name certificate, if you want it shown #}
+{% set operator = legal_name ~ ((", owned and operated by " ~ owner_name) if owner_name else "") %}
+{% set contact_email = "getserviceadmin1@gmail.com" %}
+{% set contact_phone = "" %}{# optional, e.g. "+233 24 000 0000" #}
+{% set address = "Kumasi, Ghana" %}
+{% set updated = "7 November 2026" %}
+{% set min_age = 18 %}
+{% set refund_days = 7 %}{# days after a job in which a customer can report a problem #}
+{% set retention_days = 30 %}{# days we keep data after an account is deleted #}
+{% set dpc_registration = "" %}{# your Data Protection Commission registration number, if you have one #}
+{% set verified_statement = "The Verified badge means a worker has completed our verification process. It is not a guarantee of skill, quality or character, so please still use your own judgement." %}
