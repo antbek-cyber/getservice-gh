@@ -1,0 +1,45 @@
+{% extends "layout.html" %}
+{% from "_macros.html" import icon with context %}
+{% block title %}Approve your payment | GetServis{% endblock %}
+{% block head %}<style>.spin{width:44px;height:44px;border:4px solid var(--line);border-top-color:var(--green-600);border-radius:50%;animation:spin 1s linear infinite;margin:1rem auto}@keyframes spin{to{transform:rotate(360deg)}}</style>{% endblock %}
+{% block content %}
+<div class="page narrow stack" style="text-align:center">
+  <h1 style="font-size:1.8rem">Approve the payment on your phone</h1>
+  <div class="card stack">
+    <p style="margin:0">We sent a MoMo prompt for <b>GHS {{ '%.2f'|format(payment.amount) }}</b> to your phone.<br>
+      <span class="muted">Enter your MoMo PIN to approve it.</span></p>
+    <div id="working"><div class="spin" role="status" aria-label="Waiting for approval"></div><p class="muted small" style="margin:0" id="msg">Waiting for you to approve. This page updates by itself.</p></div>
+    <div id="problem" hidden class="stack">
+      <p id="problemText" style="margin:0;color:var(--red)"></p>
+      <a class="btn btn-primary btn-block" href="{{ url_for('pay_booking', booking_id=booking.id) }}">Try again</a>
+    </div>
+    <div id="slow" hidden class="stack">
+      <p class="muted small" style="margin:0">Still waiting. If you already approved it, it will appear in your bookings in a moment.</p>
+      <button class="btn btn-outline btn-block" id="again" type="button" data-multi>Check again</button>
+    </div>
+  </div>
+  <a class="btn btn-ghost btn-block" href="{{ url_for('customer_dashboard') }}">Check my bookings</a>
+  <p class="muted small">No prompt? Make sure your phone has network, then try again. Dial *170# for MoMo if you need to approve it manually.</p>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function(){
+  var statusUrl = {{ url_for('pay_status', reference=payment.reference)|tojson }}, doneUrl = {{ url_for('customer_dashboard')|tojson }};
+  var working = document.getElementById('working'), problem = document.getElementById('problem'), slow = document.getElementById('slow');
+  var started = Date.now(), timer = null;
+  function show(which){ working.hidden = which !== 'working'; problem.hidden = which !== 'problem'; slow.hidden = which !== 'slow'; }
+  function check(){
+    fetch(statusUrl, {credentials: 'same-origin', cache: 'no-store'}).then(function(r){ return r.ok ? r.json() : null; }).then(function(j){
+      if (!j) return;
+      if (j.state === 'success') { clearInterval(timer); window.location = doneUrl; }
+      else if (j.state === 'failed') { clearInterval(timer); document.getElementById('problemText').textContent = j.message || 'The payment was not completed.'; show('problem'); }
+      else if (Date.now() - started > 180000) { clearInterval(timer); show('slow'); }
+    }).catch(function(){});
+  }
+  {% if payment.status == 'failed' %}document.getElementById('problemText').textContent = {{ (payment.failure_reason or 'The payment was not completed.')|tojson }}; show('problem');
+  {% else %}check(); timer = setInterval(check, 3000);{% endif %}
+  document.getElementById('again').addEventListener('click', function(){ started = Date.now(); show('working'); check(); timer = setInterval(check, 3000); });
+})();
+</script>
+{% endblock %}

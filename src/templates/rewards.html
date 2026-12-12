@@ -1,0 +1,54 @@
+{% extends "layout.html" %}
+{% from "_macros.html" import icon with context %}
+{% block title %}Rewards | GetServis{% endblock %}
+{% block content %}
+<div class="page narrow stack">
+  <h1 style="font-size:1.8rem">Rewards</h1>
+
+  <section class="card tint stack">
+    <div class="row between"><span class="muted">Your credit</span><b style="font:800 1.8rem var(--display)">GHS {{ '%.2f'|format(balance) }}</b></div>
+    <p class="muted small" style="margin:0">It comes off your payments automatically, as a small discount on each booking. Credit expires {{ expiry_days }} days after you earn it and can't be turned into cash.</p>
+  </section>
+
+  <section class="card stack">
+    <h2 style="font-size:1.15rem;margin:0">Invite a friend or a worker you trust</h2>
+    <p style="margin:0">When someone you invite completes their first job on GetServis, you get <b>GHS {{ '%.2f'|format(referrer_reward) }}</b> credit. A friend who signs up as a customer starts with <b>GHS {{ '%.2f'|format(referred_reward) }}</b>.</p>
+    <div class="field" style="margin:0"><label for="link">Your invite link</label><input id="link" type="text" readonly value="{{ link }}" onclick="this.select()"></div>
+    <div class="row">
+      <button class="btn btn-primary grow" type="button" id="copy" data-multi>Copy link</button>
+      <a class="btn btn-outline grow" target="_blank" rel="noopener" href="https://wa.me/?text={{ ('Find trusted artisans in Kumasi on GetServis. Join with my link and get GHS ' ~ '%.0f'|format(referred_reward) ~ ' credit: ' ~ link)|urlencode }}">{{ icon('chat') }} WhatsApp</a>
+    </div>
+    <div class="kv" style="grid-template-columns:repeat(2,1fr)"><div><b>{{ invited }}</b><span>Invited</span></div><div><b>{{ rewarded }}</b><span>Rewarded</span></div></div>
+    <p class="muted small" style="margin:0">Your code: <b>{{ code }}</b></p>
+  </section>
+
+  <section class="card stack">
+    <h2 style="font-size:1.15rem;margin:0">How credit works</h2>
+    <ul class="small" style="margin:0;padding-left:1.1rem">
+      <li>You also earn {{ loyalty_pct }}% of the price back as credit after every job you confirm.</li>
+      <li>Credit covers part of a booking, never all of it: you always pay some in cash.</li>
+      <li>Rewards for invites are paid after the invited person's first paid and confirmed job.</li>
+      <li>We can cancel credit gained through fake accounts or misuse.</li>
+    </ul>
+  </section>
+
+  <section class="card stack">
+    <h2 style="font-size:1.15rem;margin:0">Your credit history</h2>
+    {% for e in entries if e.status != 'void' %}
+    <div class="row between" style="padding:.4rem 0;border-top:1px solid var(--line)">
+      <span class="small">{{ e.note or e.kind }}<br><span class="muted">{{ e.created_at.strftime('%d %b %Y') if e.created_at else '' }}</span></span>
+      <b style="color:{{ 'var(--red)' if e.amount < 0 else 'var(--g-text)' }}">{{ '+' if e.amount > 0 else '-' }}GHS {{ '%.2f'|format(e.amount|abs) }}</b>
+    </div>
+    {% else %}<p class="muted" style="margin:0">Nothing yet. Invite someone to get started.</p>{% endfor %}
+  </section>
+  <a class="btn btn-ghost btn-block" href="{{ url_for('customer_dashboard') }}">Back to my bookings</a>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById('copy').addEventListener('click', function(){
+  var t = document.getElementById('link'); t.select();
+  (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.resolve(document.execCommand('copy'))).then(function(){ document.getElementById('copy').textContent = 'Copied'; });
+});
+</script>
+{% endblock %}

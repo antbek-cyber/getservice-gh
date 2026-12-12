@@ -1,0 +1,55 @@
+{% extends "layout.html" %}
+{% from "_macros.html" import icon, csrf with context %}
+{% block title %}Pay for your booking | GetServis{% endblock %}
+{% block scripts %}
+{% if credit_use %}<script>
+document.querySelectorAll('input[name=skip_credit]').forEach(function(box){
+  box.addEventListener('change', function(){
+    var full = {{ '%.2f'|format(amount_due) }}, cash = {{ '%.2f'|format(cash_due) }}, v = (box.checked ? full : cash).toFixed(2);
+    document.querySelectorAll('.payamt').forEach(function(e){ e.textContent = v; });
+    document.querySelectorAll('input[name=skip_credit]').forEach(function(o){ o.checked = box.checked; });
+    document.getElementById('cashDue').textContent = 'GHS ' + v;
+  });
+});
+</script>{% endif %}
+{% endblock %}
+{% block content %}
+<div class="page narrow stack">
+  <h1 style="font-size:1.8rem">Pay for your booking</h1>
+  <div class="card stack">
+    <div class="row between"><span class="muted">{{ booking.service_needed or 'Service' }}{% if booking.worker %} with {{ booking.worker.name }}{% endif %}</span></div>
+    <div class="row between"><span class="muted">Amount to pay</span><b style="font:800 1.6rem var(--display)">GHS {{ '%.2f'|format(amount_due) }}</b></div>
+  </div>
+
+  {% if credit_use %}
+  <div class="card tint stack" id="creditBox">
+    <div class="row between small"><span>Rewards credit</span><b>-GHS {{ '%.2f'|format(credit_use) }}</b></div>
+    <div class="row between"><span>You pay in cash</span><b id="cashDue">GHS {{ '%.2f'|format(cash_due) }}</b></div>
+  </div>
+  {% endif %}
+
+  {% if momo_on %}
+  <form method="post" action="{{ url_for('pay_booking', booking_id=booking.id) }}" class="card">
+    {{ csrf() }}<input type="hidden" name="method" value="momo">
+    <h2 style="font-size:1.15rem">Pay with MTN MoMo</h2>
+    <div class="field"><label for="momo_number">MTN MoMo number</label>
+      <input id="momo_number" name="momo_number" type="tel" inputmode="tel" autocomplete="tel" value="{{ default_phone }}" placeholder="0241234567" required>
+      <span class="hint">You will get a prompt on this phone. Enter your MoMo PIN to approve it.</span></div>
+    {% if credit_use %}<label class="row small" style="gap:.5rem;margin-bottom:.75rem"><input type="checkbox" name="skip_credit" value="1" style="width:20px;min-height:20px"> Don't use my credit this time</label>{% endif %}
+    <button class="btn btn-primary btn-block" type="submit">{{ icon('card') }} Pay GHS <span class="payamt">{{ '%.2f'|format(cash_due if credit_use else amount_due) }}</span> with MoMo</button>
+  </form>
+  {% endif %}
+
+  {% if card_on and momo_on %}
+  <form method="post" action="{{ url_for('pay_booking', booking_id=booking.id) }}" class="card">
+    {{ csrf() }}<input type="hidden" name="method" value="card">
+    <h2 style="font-size:1.15rem">Not on MTN?</h2>
+    <p class="muted small">Pay by card or with another mobile money network.</p>
+    {% if credit_use %}<label class="row small" style="gap:.5rem;margin-bottom:.75rem"><input type="checkbox" name="skip_credit" value="1" style="width:20px;min-height:20px"> Don't use my credit this time</label>{% endif %}
+    <button class="btn btn-outline btn-block" type="submit">Pay GHS <span class="payamt">{{ '%.2f'|format(cash_due if credit_use else amount_due) }}</span> by card or other networks</button>
+  </form>
+  {% endif %}
+
+  <a class="btn btn-ghost btn-block" href="{{ url_for('customer_dashboard') }}">Back to my bookings</a>
+</div>
+{% endblock %}
